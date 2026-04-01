@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Eligibility Checker — AI Decision Tree</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: rgba(244, 248, 8, 0.166);
+      --surface: #0cd1f8;
+      --card: #6062b6;
+      --border: #252b38;
+      --accent: #0a0a0a;
+      --accent2: #0077ff;
+      --text: #0b0c01;
+      --muted: #6b7280;
+      --green: #00e5a0;
+      --red: #ff4757;
+      --yellow: #ffd32a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 18, 13, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 160, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb.g1 {
+      width: 400px;
+      height: 400px;
+      background: rgba(0, 229, 160, 0.06);
+      top: -100px;
+      left: -100px;
+    }
+
+    .glow-orb.g2 {
+      width: 350px;
+      height: 350px;
+      background: rgba(0, 119, 255, 0.05);
+      bottom: -100px;
+      right: -50px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      margin-bottom: 40px;
+      animation: fadeDown .7s ease both;
+    }
+
+    .header-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(0, 229, 160, .25);
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      background: rgba(0, 229, 160, .05);
+    }
+
+    .header-tag::before {
+      content: '◈';
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, #00030c 0%, var(--accent) 55%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .info-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+      animation: fadeUp .7s .1s ease both;
+    }
+
+    .info-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 6px;
+    }
+
+    .info-chip span {
+      color: var(--text);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media(max-width:760px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      animation: fadeUp .7s .15s ease both;
+    }
+
+    .form-section {
+      margin-bottom: 24px;
+    }
+
+    .section-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-group.single {
+      grid-template-columns: 1fr;
+    }
+
+    @media(max-width:480px) {
+      .field-group {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+
+    input[type=number],
+    select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+      transition: border-color .2s, box-shadow .2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type=number]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgb(0, 19, 13);
+    }
+
+    input::placeholder {
+      color: #000410;
+    }
+
+    select option {
+      background: var(--card);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    input[type=range] {
+      flex: 1;
+      padding: 0;
+      height: 4px;
+      background: var(--border);
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      accent-color: var(--accent);
+      outline: none;
+      box-shadow: none;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .radio-btn {
+      flex: 1;
+      min-width: 75px;
+    }
+
+    .radio-btn input[type=radio] {
+      display: none;
+    }
+
+    .radio-btn label {
+      display: block;
+      text-align: center;
+      padding: 9px 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .2s;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .radio-btn input[type=radio]:checked+label {
+      background: rgba(0, 229, 160, .1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cta-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent) 0%, #00c07a 100%);
+      color: #0a0c10;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: transform .15s, box-shadow .15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 229, 160, .3);
+    }
+
+    .cta-btn:active {
+      transform: translateY(0);
+    }
+
+    .cta-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .result-panel {
+      position: sticky;
+      top: 24px;
+      animation: fadeUp .7s .2s ease both;
+    }
+
+    .decision-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 14px;
+      transition: border-color .4s;
+    }
+
+    .decision-card.approved {
+      border-color: var(--green);
+    }
+
+    .decision-card.declined {
+      border-color: var(--red);
+    }
+
+    .decision-card.review {
+      border-color: var(--yellow);
+    }
+
+    .decision-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .badge-approved {
+      background: rgba(0, 229, 160, .12);
+      color: var(--green);
+      border: 1px solid rgba(0, 229, 160, .3);
+    }
+
+    .badge-declined {
+      background: rgb(22, 0, 2);
+      color: var(--red);
+      border: 1px solid rgb(10, 0, 1);
+    }
+
+    .badge-review {
+      background: rgba(255, 211, 42, .12);
+      color: var(--yellow);
+      border: 1px solid rgba(255, 211, 42, .3);
+    }
+
+    .decision-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .decision-msg {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .score-section {
+      margin-top: 18px;
+    }
+
+    .score-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .score-num {
+      font-size: 20px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .score-bar-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 10px;
+      width: 0;
+      transition: width .8s cubic-bezier(.34, 1.56, .64, 1), background .4s;
+    }
+
+    .tree-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+
+    .tree-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tree-title::before {
+      content: '⟳';
+      font-size: 14px;
+    }
+
+    .tree-node {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: opacity .4s, transform .4s;
+    }
+
+    .tree-node:last-child {
+      border-bottom: none;
+    }
+
+    .tree-node.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .node-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .node-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      flex-shrink: 0;
+    }
+
+    .node-dot.pass {
+      border-color: var(--green);
+      background: rgba(0, 229, 160, .2);
+    }
+
+    .node-dot.fail {
+      border-color: var(--red);
+      background: rgba(255, 71, 87, .2);
+    }
+
+    .node-dot.warn {
+      border-color: var(--yellow);
+      background: rgba(255, 211, 42, .2);
+    }
+
+    .node-line {
+      width: 1px;
+      flex: 1;
+      min-height: 14px;
+      background: var(--border);
+      margin-top: 4px;
+    }
+
+    .node-content {
+      flex: 1;
+    }
+
+    .node-condition {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .node-result {
+      font-size: 12px;
+    }
+
+    .node-result.pass {
+      color: var(--green);
+    }
+
+    .node-result.fail {
+      color: var(--red);
+    }
+
+    .node-result.warn {
+      color: var(--yellow);
+    }
+
+    .factors-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .factors-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .factor-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .4s, transform .4s;
+    }
+
+    .factor-row:last-child {
+      border-bottom: none;
+    }
+
+    .factor-row.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .factor-name {
+      color: var(--muted);
+    }
+
+    .factor-val {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .factor-tag {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .tag-good {
+      background: rgb(0, 10, 7);
+      color: var(--green);
+    }
+
+    .tag-bad {
+      background: rgb(14, 0, 1);
+      color: var(--red);
+    }
+
+    .tag-ok {
+      background: rgba(21, 17, 0, 0.988);
+      color: var(--yellow);
+    }
+
+    .placeholder-msg {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.9;
+    }
+
+    .placeholder-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+      opacity: .35;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgb(0, 19, 11);
+      border-top-color: #0a0c10;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      margin: 0 auto;
+    }
+
+    .cta-btn.loading .btn-text {
+      display: none;
+    }
+
+    .cta-btn.loading .spinner {
+      display: inline-block;
+    }
+
+    /* Error */
+    .error-msg {
+      background: rgb(9, 0, 1);
+      border: 1px solid rgb(10, 0, 1);
+      border-radius: 10px;
+      padding: 14px;
+      color: var(--red);
+      font-size: 12px;
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* Python badge */
+    .py-badge {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 99;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .py-badge strong {
+      color: var(--accent);
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    #result-panel,
+    #result-panel * {
+      color: rgb(251, 249, 249) !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="glow-orb g1"></div>
+  <div class="glow-orb g2"></div>
+
+  <div class="container">
+
+    <header>
+      <div class="header-tag">AI-Powered &middot; Decision Tree &middot; Python + Flask</div>
+      <h1>Loan Eligibility<br>Checker</h1>
+      <p class="subtitle" style="color: black;">
+        Classification via a Python decision tree model.<br>
+        Each node is evaluated server-side and returned with a full explainable trace.
+      </p>
+    </header>
+
+    <div class="info-bar">
+      <div class="info-chip" style="color: black;">Technique: <span>Decision Tree</span></div>
+      <div class="info-chip" style="color: black;">Task: <span>Binary Classification</span></div>
+      <div class="info-chip" style="color: black;">Backend: <span>Python / Flask</span></div>
+      <div class="info-chip" style="color: black;">Output: <span>Explainable Decision</span></div>
+    </div>
+
+    <div class="main-grid">
+
+      <!-- ===== FORM ===== -->
+      <div class="form-card">
+
+        <div class="form-section">
+          <div class="section-label">Personal Info</div>
+          <div class="field-group">
+            <div class="field">
+              <label style="color: black;">Age</label>
+              <input type="number" id="f-age" placeholder="e.g. 32" min="18" max="75">
+            </div>
+            <div class="field">
+              <label style="color: black;">Dependents</label>
+              <input type="number" id="f-dep" placeholder="e.g. 2" min="0" max="10">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-label">Financial Profile</div>
+          <div class="field-group">
+            <div class="field">
+              <label style="color: black;">Annual Income (Rs.)</label>
+              <input type="number" id="f-income" placeholder="e.g. 600000">
+            </div>
+            <div class="field">
+              <label style="color: black;">Monthly EMIs (Rs.)</label>
+              <input type="number" id="f-emis" placeholder="e.g. 8000">
+            </div>
+          </div>
+          <div class="field-group single" style="margin-top:12px">
+            <div class="field">
+              <label style="color: black;">
+                Credit Score &mdash;
+                <span id="credit-display" style="color:var(--accent);font-weight:500">650</span>
+              </label>
+              <div class="range-row">
+                <input type="range" id="f-credit" min="300" max="900" value="650"
+                  oninput="document.getElementById('credit-display').textContent=this.value">
+                <span style="font-size:11px;color:var(--muted)">300–900</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-label">Loan Details</div>
+          <div class="field-group">
+            <div class="field">
+              <label style="color: black;">Loan Amount (Rs.)</label>
+              <input type="number" id="f-loan" placeholder="e.g. 500000">
+            </div>
+            <div class="field">
+              <label style="color: black;">Tenure (months)</label>
+              <input type="number" id="f-tenure" placeholder="e.g. 60">
+            </div>
+          </div>
+          <div class="field-group single" style="margin-top:12px">
+            <div class="field">
+              <label style="color: black;">Loan Purpose</label>
+              <select id="f-purpose">
+                <option value="">-- Select --</option>
+                <option value="home">Home / Real Estate</option>
+                <option value="education">Education</option>
+                <option value="vehicle">Vehicle</option>
+                <option value="business">Business</option>
+                <option value="personal">Personal</option>
+                <option value="medical">Medical</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-label">Background</div>
+          <div class="field-group single">
+            <div class="field">
+              <label style="color: black;">Employment Type</label>
+              <div class="radio-group">
+                <div class="radio-btn">
+                  <input type="radio" name="emp" id="emp-sal" value="salaried">
+                  <label for="emp-sal">Salaried</label>
+                </div>
+                <div class="radio-btn">
+                  <input type="radio" name="emp" id="emp-self" value="self">
+                  <label for="emp-self">Self-Employed</label>
+                </div>
+                <div class="radio-btn">
+                  <input type="radio" name="emp" id="emp-biz" value="business">
+                  <label for="emp-biz">Business</label>
+                </div>
+                <div class="radio-btn">
+                  <input type="radio" name="emp" id="emp-oth" value="other">
+                  <label for="emp-oth">Other</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="field-group" style="margin-top:12px">
+            <div class="field">
+              <label style="color: black;">Existing Loans?</label>
+              <div class="radio-group">
+                <div class="radio-btn">
+                  <input type="radio" name="eloan" id="el-y" value="yes">
+                  <label for="el-y">Yes</label>
+                </div>
+                <div class="radio-btn">
+                  <input type="radio" name="eloan" id="el-n" value="no">
+                  <label for="el-n">No</label>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label style="color: black;">Collateral?</label>
+              <div class="radio-group">
+                <div class="radio-btn">
+                  <input type="radio" name="coll" id="co-y" value="yes">
+                  <label for="co-y">Yes</label>
+                </div>
+                <div class="radio-btn">
+                  <input type="radio" name="coll" id="co-n" value="no">
+                  <label for="co-n">No</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="cta-btn" id="run-btn" onclick="runAnalysis()">
+          <span class="btn-text">&#9654;&nbsp; Run Decision Tree Analysis</span>
+          <span class="spinner"></span>
+        </button>
+        <div class="error-msg" id="error-msg"></div>
+      </div>
+
+      <!-- ===== RESULT PANEL ===== -->
+      <div class="result-panel" id="result-panel">
+        <div class="decision-card">
+          <div class="placeholder-msg">
+            <div class="placeholder-icon">&#9670;</div>
+            Fill in your details and click<br>
+            <strong style="color:var(--text)">"Run Decision Tree Analysis"</strong><br>
+            The Python backend will evaluate each node<br>and return a fully explainable decision.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="py-badge">&#128013; Powered by <strong>Python + Flask</strong></div>
+
+  <script>
+    function collectFormData() {
+      return {
+        age: document.getElementById('f-age').value,
+        income: document.getElementById('f-income').value,
+        emis: document.getElementById('f-emis').value,
+        credit: document.getElementById('f-credit').value,
+        loan: document.getElementById('f-loan').value,
+        tenure: document.getElementById('f-tenure').value,
+        dep: document.getElementById('f-dep').value,
+        purpose: document.getElementById('f-purpose').value,
+        employment: (document.querySelector('input[name="emp"]:checked') || {}).value || '',
+        eloan: (document.querySelector('input[name="eloan"]:checked') || {}).value || '',
+        coll: (document.querySelector('input[name="coll"]:checked') || {}).value || '',
+      };
+    }
+
+    function runAnalysis() {
+      var d = collectFormData();
+
+      if (!d.age || !d.income || !d.loan) {
+        showError('Please fill in at least Age, Annual Income, and Loan Amount.');
+        return;
+      }
+
+      hideError();
+      setLoading(true);
+
+      // POST to Python backend /analyze
+      fetch('/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(d)
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('Server error: ' + res.status);
+          return res.json();
+        })
+        .then(function (result) {
+          setLoading(false);
+          renderResult(result, d);
+        })
+        .catch(function (err) {
+          setLoading(false);
+          showError('Error: ' + err.message);
+        });
+    }
+
+    function setLoading(on) {
+      var btn = document.getElementById('run-btn');
+      if (on) { btn.classList.add('loading'); btn.disabled = true; }
+      else { btn.classList.remove('loading'); btn.disabled = false; }
+    }
+    function showError(msg) {
+      var el = document.getElementById('error-msg');
+      el.textContent = msg; el.style.display = 'block';
+    }
+    function hideError() {
+      document.getElementById('error-msg').style.display = 'none';
+    }
+
+    function renderResult(r, d) {
+      var panel = document.getElementById('result-panel');
+
+      var badgeMap = {
+        approved: ['badge-approved', '&#10003; APPROVED', 'approved'],
+        review: ['badge-review', '&#9888; UNDER REVIEW', 'review'],
+        declined: ['badge-declined', '&#10007; DECLINED', 'declined']
+      };
+      var bm = badgeMap[r.decision];
+      var barColor = r.score >= 72 ? '#00e5a0' : r.score >= 50 ? '#ffd32a' : '#ff4757';
+
+      var monthly = parseInt(d.income) / 12 || 1;
+      var foirPct = (parseInt(d.emis) / monthly) * 100;
+      var incomeN = parseInt(d.income) || 0;
+      var loanN = parseInt(d.loan) || 0;
+      var creditN = parseInt(d.credit) || 650;
+
+      var factors = [
+        {
+          name: 'Annual Income', val: incomeN ? 'Rs.' + incomeN.toLocaleString('en-IN') : '--',
+          tag: incomeN >= 300000 ? 'good' : incomeN >= 150000 ? 'ok' : 'bad'
+        },
+        {
+          name: 'Credit Score', val: String(creditN),
+          tag: creditN >= 750 ? 'good' : creditN >= 650 ? 'ok' : 'bad'
+        },
+        { name: 'Loan Amount', val: loanN ? 'Rs.' + loanN.toLocaleString('en-IN') : '--', tag: 'ok' },
+        {
+          name: 'FOIR', val: incomeN ? foirPct.toFixed(1) + '%' : '--',
+          tag: foirPct <= 35 ? 'good' : foirPct <= 50 ? 'ok' : 'bad'
+        },
+        {
+          name: 'Employment', val: d.employment || '--',
+          tag: d.employment === 'salaried' ? 'good' : d.employment ? 'ok' : 'bad'
+        }
+      ];
+
+      var treeHTML = '';
+      for (var i = 0; i < r.nodes.length; i++) {
+        var n = r.nodes[i];
+        var line = i < r.nodes.length - 1 ? '<div class="node-line"></div>' : '';
+        treeHTML +=
+          '<div class="tree-node" id="tn' + i + '">' +
+          '<div class="node-connector">' +
+          '<div class="node-dot ' + n.status + '"></div>' + line +
+          '</div>' +
+          '<div class="node-content">' +
+          '<div class="node-condition">' + n.cond + '</div>' +
+          '<div class="node-result ' + n.status + '">' +
+          (n.val !== '--' ? n.val + ' &rarr; ' : '') + n.msg +
+          '</div>' +
+          '</div>' +
+          '</div>';
+      }
+
+      var tagLabel = { good: '&#10003; Good', ok: '~ Fair', bad: '&#10007; Low' };
+      var factHTML = '';
+      for (var j = 0; j < factors.length; j++) {
+        var f = factors[j];
+        factHTML +=
+          '<div class="factor-row" id="fr' + j + '">' +
+          '<span class="factor-name">' + f.name + '</span>' +
+          '<span class="factor-val">' + f.val +
+          '<span class="factor-tag tag-' + f.tag + '">' + tagLabel[f.tag] + '</span>' +
+          '</span>' +
+          '</div>';
+      }
+
+      var titleText = r.decision === 'approved' ? 'Eligible for Loan'
+        : r.decision === 'review' ? 'Manual Review Required'
+          : 'Not Eligible';
+
+      panel.innerHTML =
+        '<div class="decision-card ' + bm[2] + '" style="margin-bottom:14px">' +
+        '<div class="decision-badge ' + bm[0] + '">' + bm[1] + '</div>' +
+        '<div class="decision-title">' + titleText + '</div>' +
+        '<div class="decision-msg">' + r.message + '</div>' +
+        '<div class="score-section">' +
+        '<div class="score-label-row">' +
+        '<span>Eligibility Score</span>' +
+        '<span class="score-num" id="snum">0</span>' +
+        '</div>' +
+        '<div class="score-bar-track">' +
+        '<div class="score-bar-fill" id="sbar" style="background:' + barColor + '"></div>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="tree-card">' +
+        '<div class="tree-title">Decision Tree Trace (Python)</div>' +
+        treeHTML +
+        '</div>' +
+        '<div class="factors-card">' +
+        '<div class="factors-title">Input Factor Summary</div>' +
+        factHTML +
+        '</div>';
+
+      // Animate score bar
+      var cur = 0, target = r.score;
+      var tick = setInterval(function () {
+        cur = Math.min(cur + 2, target);
+        var snum = document.getElementById('snum');
+        var sbar = document.getElementById('sbar');
+        if (snum) snum.textContent = cur;
+        if (sbar) sbar.style.width = cur + '%';
+        if (cur >= target) clearInterval(tick);
+      }, 16);
+
+      // Stagger tree nodes
+      for (var k = 0; k < r.nodes.length; k++) {
+        (function (idx) {
+          setTimeout(function () {
+            var el = document.getElementById('tn' + idx);
+            if (el) el.classList.add('show');
+          }, 200 + idx * 110);
+        })(k);
+      }
+
+      // Stagger factor rows
+      for (var m = 0; m < factors.length; m++) {
+        (function (idx) {
+          setTimeout(function () {
+            var el = document.getElementById('fr' + idx);
+            if (el) el.classList.add('show');
+          }, 600 + idx * 80);
+        })(m);
+      }
+    }
+  </script>
+</body>
+
+</html>
